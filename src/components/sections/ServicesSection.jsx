@@ -1,41 +1,113 @@
 import { motion } from "framer-motion";
-import content from "../../data/content";
+import NeonHeading from "../ui/NeonHeading";
+import useCity from "../../hooks/useCity";
+import { services } from "../../data/content";
 
-export default function ServicesSection() {
+const C = "#00f5ff";
+
+const container = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.1 } },
+};
+const item = {
+  hidden:  { opacity: 0, y: 30 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: "easeOut" } },
+};
+
+export function ServicesSection() {
+  const { navigateToSection } = useCity();
+
   return (
-    <div className="max-w-3xl mx-auto px-8 py-12 flex flex-col gap-8">
-      <motion.h2
-        className="text-3xl font-bold tracking-widest"
-        style={{ color: "#00f5ff", textShadow: "0 0 20px #00f5ff88" }}
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-      >
-        // SERVICES
-      </motion.h2>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {content.services.map((service, i) => (
-          <motion.div
-            key={service.title}
-            className="p-5 rounded-lg border flex flex-col gap-2"
-            style={{
-              backgroundColor: "#0d0d2b",
-              borderColor: "#00f5ff22",
-              boxShadow: "0 0 8px #00f5ff11",
-            }}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: i * 0.1 }}
-            whileHover={{ borderColor: "#00f5ff88", boxShadow: "0 0 16px #00f5ff44" }}
-          >
-            <h3 className="text-sm font-bold tracking-wide" style={{ color: "#00f5ff" }}>
-              {service.title}
-            </h3>
-            <p className="text-xs leading-relaxed" style={{ color: "#8888bb" }}>
-              {service.description}
-            </p>
-          </motion.div>
-        ))}
-      </div>
-    </div>
+    <motion.div
+      variants={container}
+      initial="hidden"
+      animate="visible"
+      style={{ maxWidth: 600, margin: "0 auto" }}
+    >
+      {/* ── Heading ───────────────────────────────────────── */}
+      <motion.div variants={item} style={{ marginBottom: 12 }}>
+        <NeonHeading text="SERVICES.JSON" color={C} />
+      </motion.div>
+
+      <motion.p variants={item} style={{
+        fontSize: 12, color: "rgba(255,255,255,0.6)", marginBottom: 24,
+      }}>
+        What I build for clients and businesses.
+      </motion.p>
+
+      {/* ── Service cards ─────────────────────────────────── */}
+      {services.map(s => (
+        <motion.div
+          key={s.number}
+          variants={item}
+          whileHover={{ borderColor: `${C}88`, boxShadow: `0 0 20px rgba(0,245,255,0.15)` }}
+          style={{
+            background: "#111133",
+            border: `1px solid rgba(0,245,255,0.3)`,
+            borderRadius: 8, padding: 20, marginBottom: 16,
+            transition: "border-color 0.2s, box-shadow 0.2s",
+          }}
+        >
+          {/* Top row */}
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+            <span style={{ fontSize: 28 }}>{s.icon}</span>
+            <span style={{
+              fontSize: 32, fontWeight: 700,
+              color: "rgba(0,245,255,0.12)",
+              fontFamily: "'Courier New', monospace", lineHeight: 1,
+            }}>
+              {s.number}
+            </span>
+          </div>
+
+          <h3 style={{ fontSize: 18, fontWeight: 700, color: "#fff", marginBottom: 8 }}>
+            {s.name}
+          </h3>
+          <p style={{
+            fontSize: 13, color: "rgba(255,255,255,0.65)",
+            lineHeight: 1.5, marginBottom: 12,
+          }}>
+            {s.description}
+          </p>
+
+          {/* Features */}
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 12 }}>
+            {s.features.map(f => (
+              <span key={f} style={{
+                fontSize: 12, color: "rgba(0,245,255,0.8)",
+                fontFamily: "'Courier New', monospace",
+              }}>
+                → {f}
+              </span>
+            ))}
+          </div>
+
+          {/* Price & CTA */}
+          <div style={{
+            display: "flex", justifyContent: "space-between", alignItems: "center",
+            marginTop: 12, paddingTop: 12,
+            borderTop: "1px solid rgba(0,245,255,0.1)",
+          }}>
+            <span style={{
+              fontSize: 11, color: C,
+              fontFamily: "'Courier New', monospace",
+            }}>
+              {s.price}
+            </span>
+            <span
+              onClick={() => navigateToSection("contact")}
+              style={{
+                fontSize: 11, color: C, cursor: "pointer",
+                fontFamily: "'Courier New', monospace",
+              }}
+            >
+              {s.cta}
+            </span>
+          </div>
+        </motion.div>
+      ))}
+    </motion.div>
   );
 }
+
+export default ServicesSection;

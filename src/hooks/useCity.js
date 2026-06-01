@@ -1,15 +1,31 @@
-import { useRef } from "react";
 import { useCityContext } from "../context/CityContext";
 import useCharacter from "./useCharacter";
+
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Module-level singletons — shared across ALL useCity() hook instances.
+ *
+ * This is critical: section components also call useCity() for CTA
+ * navigation, but they don't attach building DOM refs. By keeping these
+ * at module scope, every caller reads the same data regardless of which
+ * component instantiated the hook.
+ */
+let _buildingRefs    = {};                // { [id]: HTMLElement }
+let _lastBuildingPos = { x: 50, y: 50 }; // door position of last entered building
+let _visitedBuildings = new Set();        // ids of visited buildings
 
 /**
  * useCity — city-level orchestration hook.
  *
  * Exposes:
- *   buildingRefs         useRef({}) — stores DOM refs keyed by building id
- *   getTargetPosition    (id) → { x, y } in percent — door position of building
- *   handleBuildingTap    async (id) — walk → pause → enter → open section
- *   handleBackToCity     async ()   — close section → exit building → return to plaza
+ *   buildingRefs       ref-like { current: _buildingRefs } — shared module-level
+ *   visitedBuildings   ref-like { current: Set }           — shared module-level
+ *   getTargetPosition  (id) → { x, y }%
+ *   handleBuildingTap  async (id) — walk → pause → enter → open section
+ *   handleBackToCity   async ()   — ordered exit sequence back to plaza
+ *   navigateToSection  async (id) — close current section → go to new building
+ *   characterPosition  from context (convenience)
  */
 export default function useCity() {
   const {
@@ -17,28 +33,22 @@ export default function useCity() {
     characterPosition,
     setIsTransitioning,
     setActiveSection,
+    setCharacterPosition,
+    setCharacterState,
     setFacingDirection,
   } = useCityContext();
 
   const character = useCharacter();
 
-  /** DOM ref map: buildingRefs.current["home"] = <div> */
-  const buildingRefs = useRef({});
+  /* Ref-like proxies always backed by module-level objects */
+  const buildingRefs    = { current: _buildingRefs };
+  const visitedBuildings = { current: _visitedBuildings };
 
-  /** Remembers where the character was when it entered a building */
-  const lastBuildingPosition = useRef({ x: 50, y: 50 });
+  /* ── Helpers ──────────────────────────────────────────────── */
 
-  /**
-   * getTargetPosition(buildingId)
-   * Uses getBoundingClientRect to find the building's door position at runtime.
-   * Returns { x, y } as viewport percentages.
-   */
   const getTargetPosition = (buildingId) => {
-    const el = buildingRefs.current[buildingId];
-    if (!el) {
-      console.warn("[useCity] No ref found for:", buildingId);
-      return { x: 50, y: 50 };
-    }
+    const el = _buildingRefs[buildingId];
+    if (!el) return { x: 50, y: 50 };
     const rect = el.getBoundingClientRect();
     return {
       x: ((rect.left + rect.width / 2) / window.innerWidth) * 100,
@@ -46,63 +56,96 @@ export default function useCity() {
     };
   };
 
-  /**
-   * handleBuildingTap(buildingId)
-   * Full walk → pause → enter → reveal section sequence.
-   */
+  /* ── Enter a building (from city map) ────────────────────── */
+
   const handleBuildingTap = async (buildingId) => {
     if (isTransitioning) return;
 
+    _visitedBuildings.add(buildingId);
     setIsTransitioning(true);
 
-    // Snap door coordinates at tap time (before any animation)
     const target = getTargetPosition(buildingId);
-    lastBuildingPosition.current = { ...target };
+    _lastBuildingPos = { ...target };
 
-    // 1. Walk to door
     await character.moveTo(target.x, target.y);
-
-    // 2. Turn to face the door (always "up" — building entrance)
     setFacingDirection("up");
-
-    // 3. Brief pause at the door
-    await new Promise((r) => setTimeout(r, 200));
-
-    // 4. Entering animation
-    console.log("Entering:", buildingId);
+    await delay(200);
     await character.enterBuilding();
 
-    // 5. Open section & release transition lock
     setActiveSection(buildingId);
     setIsTransitioning(false);
   };
 
-  /**
-   * handleBackToCity()
-   * Closes the section overlay, pops character back, walks to plaza.
-   */
+  /* ── Return to city from a section ───────────────────────── */
+
   const handleBackToCity = async () => {
     if (isTransitioning) return;
 
+    // Step 1-4: close overlay and wait for exit animation
+    setIsTransitioning(true);
+    setActiveSection(null);
+    await delay(500);
+
+    // Step 5-8: spawn character at door, pause briefly
+    setCharacterState("exiting");
+    setCharacterPosition({ ..._lastBuildingPos });
+    await delay(500);
+    setCharacterState("idle");
+    await delay(200);
+
+    // Step 9-10: face down, walk to plaza
+    setFacingDirection("down");
+    await character.moveTo(50, 50);
+    setCharacterState("idle");
+    setIsTransitioning(false);
+  };
+
+  /* ── Navigate from one section directly to another ───────── */
+  /**
+   * navigateToSection(buildingId)
+   * Called from CTA buttons inside section overlays.
+   * Closes the current section → spawns character at door →
+   * walks to new building → opens new section.
+   */
+  const navigateToSection = async (buildingId) => {
+    if (isTransitioning) return;
+
+    // Close current overlay
+    setIsTransitioning(true);
+    setActiveSection(null);
+    await delay(500);
+
+    // Spawn at last building door
+    setCharacterState("exiting");
+    setCharacterPosition({ ..._lastBuildingPos });
+    await delay(500);
+    setCharacterState("idle");
+    await delay(100);
+    setIsTransitioning(false);
+
+    // Walk to new building (inline handleBuildingTap to avoid guard conflicts)
+    _visitedBuildings.add(buildingId);
     setIsTransitioning(true);
 
-    // Close section (overlay starts exit animation)
-    setActiveSection(null);
+    const target = getTargetPosition(buildingId);
+    _lastBuildingPos = { ...target };
 
-    // Wait for overlay exit animation
-    await new Promise((r) => setTimeout(r, 300));
+    await character.moveTo(target.x, target.y);
+    setFacingDirection("up");
+    await delay(200);
+    await character.enterBuilding();
 
-    // Character exits from last building door position, walks to plaza (50, 50)
-    await character.exitBuilding(50, 50);
-
+    setActiveSection(buildingId);
     setIsTransitioning(false);
   };
 
   return {
     buildingRefs,
+    visitedBuildings,
     getTargetPosition,
     handleBuildingTap,
     handleBackToCity,
+    navigateToSection,
     characterPosition,
   };
 }

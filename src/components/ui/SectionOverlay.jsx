@@ -1,4 +1,4 @@
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { useCityContext } from "../../context/CityContext";
 import buildings from "../../data/buildings";
 import BackButton from "./BackButton";
@@ -22,7 +22,6 @@ const sectionMap = {
   blog: BlogSection,
 };
 
-/** Spring slide-up from bottom, spring slide-down on exit */
 const overlayVariants = {
   hidden: { y: "100%", opacity: 0 },
   visible: {
@@ -41,8 +40,6 @@ export default function SectionOverlay() {
   const { activeSection } = useCityContext();
 
   const SectionComponent = sectionMap[activeSection];
-
-  /* Find the matching building to display label/section name in the top bar */
   const building = buildings.find((b) => b.id === activeSection);
   const sectionLabel = building
     ? `${building.label} / ${building.section}`
@@ -60,12 +57,17 @@ export default function SectionOverlay() {
         top: 0,
         left: 0,
         right: 0,
-        bottom: 0,
+        /* Fallback height for older browsers, then dvh */
+        height: "calc(var(--vh, 1vh) * 100)",
         zIndex: 200,
-        backgroundColor: "#0d0d2b",
+        backgroundColor: "var(--building-bg)",
         display: "flex",
         flexDirection: "column",
-        overflow: "hidden", /* outer wrapper never scrolls */
+        overflow: "hidden",
+        /* Safe area support for notched devices */
+        paddingTop: "env(safe-area-inset-top)",
+        paddingBottom: "env(safe-area-inset-bottom)",
+        willChange: "transform",
       }}
     >
       {/* ── Neon shimmer top seal ────────────────────────────── */}
@@ -74,33 +76,31 @@ export default function SectionOverlay() {
           height: 3,
           flexShrink: 0,
           background:
-            "linear-gradient(90deg, transparent, #00f5ff, #b400ff, #00f5ff, transparent)",
+            "linear-gradient(90deg, transparent, var(--neon-cyan), var(--neon-purple), var(--neon-cyan), transparent)",
           backgroundSize: "200% 100%",
           animation: "shimmer 3s linear infinite",
         }}
       />
 
-      {/* ── Top bar (fixed height, never scrolls) ────────────── */}
+      {/* ── Top bar ───────────────────────────────────────────── */}
       <div
         style={{
           height: 56,
           flexShrink: 0,
-          backgroundColor: "#0a0a1a",
+          backgroundColor: "var(--city-bg)",
           borderBottom: "1px solid rgba(0,245,255,0.2)",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           padding: "0 16px",
+          minHeight: "var(--touch-target)",
         }}
       >
-        {/* Back button — left */}
         <BackButton />
-
-        {/* Section name — right */}
         <span
           style={{
             fontSize: 11,
-            fontFamily: "'Courier New', monospace",
+            fontFamily: "var(--font-mono)",
             color: "rgba(0,245,255,0.6)",
             letterSpacing: "2px",
             textTransform: "uppercase",
@@ -124,16 +124,20 @@ export default function SectionOverlay() {
           flex: 1,
           overflowY: "auto",
           overflowX: "hidden",
+          /* Momentum scroll on iOS */
           WebkitOverflowScrolling: "touch",
-          /* Responsive padding via inline calculation */
-          padding: "24px 16px",
+          /* Prevent scroll bleeding through to city behind */
+          overscrollBehavior: "contain",
+          /* Mobile base padding */
+          padding: "20px 14px",
         }}
+        /* Tablet+ padding via Tailwind */
         className="md:px-6 md:py-8"
       >
         {SectionComponent && <SectionComponent />}
       </motion.div>
 
-      {/* ── Subtle scanline overlay ───────────────────────────── */}
+      {/* ── Scanline overlay ──────────────────────────────────── */}
       <div
         style={{
           position: "absolute",

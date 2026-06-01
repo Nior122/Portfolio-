@@ -1,51 +1,73 @@
 import { motion } from "framer-motion";
-import content from "../../data/content";
+import NeonHeading from "../ui/NeonHeading";
+import { experience } from "../../data/content";
 
-export default function ExperienceSection() {
+const C = "#b400ff";
+
+const container = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.15 } },
+};
+const item = {
+  hidden:  { opacity: 0, x: -20 },
+  visible: { opacity: 1, x: 0, transition: { duration: 0.5, ease: "easeOut" } },
+};
+
+export function ExperienceSection() {
   return (
-    <div className="max-w-2xl mx-auto px-8 py-12 flex flex-col gap-8">
-      <motion.h2
-        className="text-3xl font-bold tracking-widest"
-        style={{ color: "#b400ff", textShadow: "0 0 20px #b400ff88" }}
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-      >
-        // EXPERIENCE
-      </motion.h2>
-      <div className="flex flex-col gap-6">
-        {content.experience.map((exp, i) => (
-          <motion.div
-            key={exp.role}
-            className="relative pl-6 border-l-2"
-            style={{ borderColor: "#b400ff44" }}
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: i * 0.15 }}
-          >
+    <motion.div
+      variants={container}
+      initial="hidden"
+      animate="visible"
+      style={{ maxWidth: 600, margin: "0 auto" }}
+    >
+      {/* ── Heading ───────────────────────────────────────── */}
+      <motion.div variants={item} style={{ marginBottom: 32 }}>
+        <NeonHeading text="EXPERIENCE.LOG" color={C} />
+      </motion.div>
+
+      {/* ── Vertical timeline ─────────────────────────────── */}
+      <div style={{ position: "relative", paddingLeft: 32 }}>
+        {/* Vertical line */}
+        <div style={{
+          position: "absolute", left: 8, top: 0, bottom: 0,
+          width: 2, background: `rgba(180,0,255,0.3)`, borderRadius: 1,
+        }} />
+
+        {experience.map((e, i) => (
+          <motion.div key={i} variants={item} style={{ position: "relative", marginBottom: 32 }}>
             {/* Timeline dot */}
-            <div
-              className="absolute -left-2 top-1 w-3 h-3 rounded-full"
-              style={{ backgroundColor: "#b400ff", boxShadow: "0 0 8px #b400ff" }}
-            />
-            <p className="text-xs mb-1" style={{ color: "#b400ff77" }}>
-              {exp.period}
-            </p>
-            <h3 className="text-base font-bold" style={{ color: "#b400ff" }}>
-              {exp.role}
+            <div style={{
+              position: "absolute", left: -28, top: 4,
+              width: 10, height: 10, borderRadius: "50%",
+              background: C,
+              boxShadow: `0 0 8px ${C}, 0 0 16px ${C}44`,
+            }} />
+
+            <span style={{
+              fontSize: 10, color: "#00f5ff",
+              fontFamily: "'Courier New', monospace",
+              display: "block", marginBottom: 4,
+            }}>
+              {e.year}
+            </span>
+            <h3 style={{ fontSize: 16, fontWeight: 700, color: "#fff", marginBottom: 2 }}>
+              {e.role}
             </h3>
-            <p className="text-sm mb-2" style={{ color: "#8888bb" }}>
-              {exp.company}
+            <p style={{
+              fontSize: 13, color: C, marginBottom: 6,
+              fontFamily: "'Courier New', monospace",
+            }}>
+              {e.company}
             </p>
-            <ul className="flex flex-col gap-1">
-              {exp.highlights.map((h) => (
-                <li key={h} className="text-xs" style={{ color: "#6666aa" }}>
-                  → {h}
-                </li>
-              ))}
-            </ul>
+            <p style={{ fontSize: 12, color: "rgba(255,255,255,0.6)", lineHeight: 1.6 }}>
+              {e.description}
+            </p>
           </motion.div>
         ))}
       </div>
-    </div>
+    </motion.div>
   );
 }
+
+export default ExperienceSection;

@@ -2,29 +2,18 @@ import { useCallback } from "react";
 import { useCityContext } from "../context/CityContext";
 
 /**
- * Module-level timer — shared across all hook instances so only one
- * character walk can be active at any time (singleton pattern).
+ * Module-level singletons — shared across every hook instance.
+ * This prevents timer conflicts when multiple components call useCharacter(),
+ * and lets moveTo always read the freshest character position even in
+ * long-running async flows where the closure would be stale.
  */
-let _walkTimer = null;
+let _walkTimer    = null;
+let _currentPos   = { x: 50, y: 50 }; // always current characterPosition
 
 function clearWalkTimer() {
-  if (_walkTimer) {
-    clearTimeout(_walkTimer);
-    _walkTimer = null;
-  }
+  if (_walkTimer) { clearTimeout(_walkTimer); _walkTimer = null; }
 }
 
-/**
- * useCharacter — central hook for character movement logic.
- *
- * Exposes:
- *   position          { x, y }  — percentage coords (0-100)
- *   characterState    "idle" | "walking" | "entering" | "exiting"
- *   facingDirection   "up" | "down" | "left" | "right"
- *   moveTo(x, y, onArrival?)  — walks character, returns Promise
- *   enterBuilding(onComplete?) — shrink animation, returns Promise
- *   exitBuilding(x, y)         — appear + walk to coords, returns Promise
- */
 export default function useCharacter() {
   const {
     characterPosition,
@@ -34,20 +23,22 @@ export default function useCharacter() {
     setMoveDuration,
   } = useCityContext();
 
+  // Keep module-level position in sync on every render
+  _currentPos = characterPosition;
+
   /**
    * moveTo(targetX, targetY, onArrival?)
-   * Walks character to percentage coords. Returns a Promise that
-   * resolves when the character arrives.
+   * Reads position from _currentPos (always fresh) so it is safe to call
+   * from inside long-running async functions with stale closures.
    */
   const moveTo = useCallback(
     (targetX, targetY, onArrival) => {
       return new Promise((resolve) => {
         clearWalkTimer();
 
-        const dx = targetX - characterPosition.x;
-        const dy = targetY - characterPosition.y;
+        const dx = targetX - _currentPos.x;
+        const dy = targetY - _currentPos.y;
 
-        // Facing direction: prefer horizontal if |dx| > |dy|
         let direction;
         if (Math.abs(dx) > Math.abs(dy)) {
           direction = dx > 0 ? "right" : "left";
@@ -55,7 +46,6 @@ export default function useCharacter() {
           direction = dy > 0 ? "down" : "up";
         }
 
-        // Duration: min 0.8 s, scales linearly with distance
         const distance = Math.sqrt(dx * dx + dy * dy);
         const duration = Math.max(0.8, distance * 0.04);
 
@@ -72,14 +62,10 @@ export default function useCharacter() {
         }, duration * 1000);
       });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [characterPosition.x, characterPosition.y]
+    [] // no position dep needed — reads from _currentPos
   );
 
-  /**
-   * enterBuilding(onComplete?)
-   * Plays the "entering" shrink animation, then calls onComplete.
-   */
+  /** enterBuilding — shrink animation, resolves after 600ms */
   const enterBuilding = useCallback(
     (onComplete) => {
       return new Promise((resolve) => {
@@ -95,10 +81,7 @@ export default function useCharacter() {
     [setCharacterState]
   );
 
-  /**
-   * exitBuilding(targetX, targetY)
-   * Character "pops" back, then walks to the target coords.
-   */
+  /** exitBuilding — appear animation, then walk to target */
   const exitBuilding = useCallback(
     (targetX, targetY) => {
       return new Promise((resolve) => {
@@ -113,12 +96,5 @@ export default function useCharacter() {
     [setCharacterState, moveTo]
   );
 
-  return {
-    position: characterPosition,
-    characterState: undefined, // read from context directly in consumers
-    facingDirection: undefined,
-    moveTo,
-    enterBuilding,
-    exitBuilding,
-  };
+  return { moveTo, enterBuilding, exitBuilding };
 }

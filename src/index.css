@@ -2,10 +2,38 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ── Design tokens ────────────────────────────────────────────── */
+:root {
+  --city-bg:           #0a0a1a;
+  --building-bg:       #0d0d2b;
+  --neon-cyan:         #00f5ff;
+  --neon-purple:       #b400ff;
+  --neon-green:        #00ff88;
+  --neon-pink:         #ff006e;
+  --font-mono:         'Courier New', Courier, monospace;
+
+  /* Character sizes */
+  --char-size-mobile:  40px;
+  --char-size-tablet:  50px;
+  --char-size-desktop: 60px;
+
+  /* Building sizes */
+  --building-min:      70px;
+  --building-max:      110px;
+
+  /* Accessibility — minimum tap target */
+  --touch-target:      44px;
+
+  /* iOS-Safari vh fix — set by useViewportHeight hook */
+  --vh: 1vh;
+}
+
+/* ── Reset ────────────────────────────────────────────────────── */
 * {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -13,12 +41,38 @@ body,
 #root {
   width: 100%;
   height: 100%;
+  /* Fallback for older browsers, then modern dvh */
+  height: calc(var(--vh, 1vh) * 100);
+  height: 100dvh;
   overflow: hidden;
 }
 
 body {
-  background-color: #0a0a1a;
-  font-family: 'Courier New', monospace;
+  background-color: var(--city-bg);
+  font-family: var(--font-mono);
+  /* Prevent text selection on long-press mobile */
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ── Character container — responsive size ────────────────────── */
+.char-container {
+  width:  var(--char-size-mobile);
+  height: var(--char-size-mobile);
+}
+
+@media (min-width: 768px) {
+  .char-container {
+    width:  var(--char-size-tablet);
+    height: var(--char-size-tablet);
+  }
+}
+
+@media (min-width: 1024px) {
+  .char-container {
+    width:  var(--char-size-desktop);
+    height: var(--char-size-desktop);
+  }
 }
 
 /* ── Keyframe animations ──────────────────────────────────────── */
@@ -54,4 +108,16 @@ body {
   45%       { opacity: 1; }
   50%       { opacity: 0.3; }
   55%       { opacity: 1; }
+}
+
+/* ── Scrollbar styling (section overlay) ─────────────────────── */
+::-webkit-scrollbar {
+  width: 3px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 245, 255, 0.3);
+  border-radius: 2px;
 }
