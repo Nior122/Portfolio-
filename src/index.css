@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background-color: #0a0a1a;
+  font-family: 'Courier New', monospace;
+}
+
+/* ── Keyframe animations ──────────────────────────────────────── */
+
+@keyframes neonPulse {
+  0%, 100% {
+    box-shadow: 0 0 5px #00f5ff33, 0 0 10px #00f5ff22, 0 0 20px #00f5ff11;
+  }
+  50% {
+    box-shadow: 0 0 10px #00f5ffaa, 0 0 25px #00f5ff88, 0 0 50px #00f5ff55;
+  }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-6px); }
+}
+
+@keyframes scanline {
+  0%   { background-position: 0 -100%; }
+  100% { background-position: 0 100%; }
+}
+
+/* Overlay top-border shimmer — left to right sweep */
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+
+/* HintText neon flicker */
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  45%       { opacity: 1; }
+  50%       { opacity: 0.3; }
+  55%       { opacity: 1; }
+}

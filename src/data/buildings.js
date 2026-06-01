@@ -1,0 +1,68 @@
+const buildings = [
+  {
+    id: "home",
+    label: "CITY HALL",
+    section: "Home",
+    color: "#00f5ff",
+    gridPosition: { col: 1, row: 1 },
+    doorOffset: { x: 0, y: 15 },
+  },
+  {
+    id: "projects",
+    label: "TECH LAB",
+    section: "Projects",
+    color: "#b400ff",
+    gridPosition: { col: 2, row: 1 },
+    doorOffset: { x: 5, y: 15 },
+  },
+  {
+    id: "about",
+    label: "HQ TOWER",
+    section: "About",
+    color: "#00ff88",
+    gridPosition: { col: 3, row: 1 },
+    doorOffset: { x: -5, y: 15 },
+  },
+  {
+    id: "skills",
+    label: "SKILL CENTER",
+    section: "Skills",
+    color: "#ff006e",
+    gridPosition: { col: 1, row: 2 },
+    doorOffset: { x: 10, y: 15 },
+  },
+  {
+    id: "services",
+    label: "SERVICE HUB",
+    section: "Services",
+    color: "#00f5ff",
+    gridPosition: { col: 3, row: 2 },
+    doorOffset: { x: -10, y: 15 },
+  },
+  {
+    id: "experience",
+    label: "ARCHIVE",
+    section: "Experience",
+    color: "#b400ff",
+    gridPosition: { col: 1, row: 3 },
+    doorOffset: { x: 0, y: 10 },
+  },
+  {
+    id: "contact",
+    label: "SIGNAL TOWER",
+    section: "Contact",
+    color: "#00ff88",
+    gridPosition: { col: 2, row: 3 },
+    doorOffset: { x: 5, y: 10 },
+  },
+  {
+    id: "blog",
+    label: "LIBRARY",
+    section: "Blog",
+    color: "#ff006e",
+    gridPosition: { col: 3, row: 3 },
+    doorOffset: { x: -5, y: 10 },
+  },
+];
+
+export default buildings;
